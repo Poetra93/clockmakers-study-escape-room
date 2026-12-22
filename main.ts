@@ -19,6 +19,12 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+// The Clockmaker's Study: a single-room escape game. The player finds a brass
+// key under the rug, opens the cabinet for a note about the stopped hour,
+// reads 7:24 from the wall clock, opens the desk keypad drawer with 0724,
+// takes the brass lens, and sets the door dials to sun, moon, star to escape.
+const entryName = "The Clockmaker's Study";
+console.log(`Packing ${entryName} for the judge.`);
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
