@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Clockmaker's Study — Escape Room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#14100c;color:#f3e5c8;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:min(1180px,96vw);display:flex;justify-content:space-between;align-items:center;padding:14px 4px 8px}
+h1{font-size:clamp(20px,3vw,32px);margin:0;letter-spacing:.04em}h1 span{color:#d9a441}
+button{font-family:inherit;cursor:pointer}
+#hintBtn{background:#2b2013;color:#f3e5c8;border:1px solid #d9a441;border-radius:20px;padding:8px 16px}
+#stage{position:relative;width:min(1180px,96vw);aspect-ratio:16/9;background:linear-gradient(#3a2c1e 0 68%,#241a10 68%);border:4px solid #6b4a22;border-radius:10px;overflow:hidden;box-shadow:0 24px 60px #000c}
+#stage:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,#ffdf9e33,transparent 55%),repeating-linear-gradient(90deg,#0000 0 118px,#0003 118px 120px)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:32%;background:repeating-linear-gradient(90deg,#4a3319 0 90px,#3d2a14 90px 180px);transform:perspective(400px) rotateX(18deg);transform-origin:bottom}
+.hot{position:absolute;background:none;border:none;padding:0;transition:filter .2s,transform .2s}
+.hot:hover,.hot:focus-visible{filter:brightness(1.25) drop-shadow(0 0 8px #ffd977);outline:2px dashed #ffd97788;outline-offset:3px}
+.hot .tag{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);background:#000c;color:#ffe9b0;font-size:12px;padding:2px 8px;border-radius:10px;white-space:nowrap;opacity:0;pointer-events:none}
+.hot:hover .tag,.hot:focus-visible .tag{opacity:1}
+#door{right:4%;top:12%;width:15%;height:62%}
+#painting{left:38%;top:8%;width:24%;height:34%}
+#clock{left:8%;top:7%;width:13%;aspect-ratio:1}
+#desk{left:6%;bottom:9%;width:34%;height:30%}
+#cabinet{left:44%;bottom:11%;width:17%;height:38%}
+#plant{right:23%;bottom:8%;width:10%;height:34%}
+#rug{left:34%;bottom:2%;width:34%;height:13%}
+#window{left:66%;top:7%;width:15%;height:36%}
+#book{left:15%;bottom:36%;width:12%;height:9%}
+svg{width:100%;height:100%;display:block}
+#bar{width:min(1180px,96vw);display:flex;gap:14px;align-items:stretch;margin:12px 0 20px}
+#msg{flex:1;background:#211809;border:1px solid #6b4a22;border-radius:10px;padding:12px 16px;min-height:58px;font-size:17px;line-height:1.45}
+#inv{display:flex;gap:8px;align-items:center;background:#211809;border:1px solid #6b4a22;border-radius:10px;padding:8px 12px;min-width:210px}
+#inv b{font-size:12px;letter-spacing:.15em;color:#d9a441}
+.item{width:52px;height:52px;border-radius:8px;border:2px solid #6b4a22;background:#33240f;font-size:27px}
+.item.sel{border-color:#ffd977;box-shadow:0 0 10px #ffd977}
+.empty{color:#9a8461;font-style:italic;font-size:14px}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:5}
+.modal.open{display:grid}
+.card{background:linear-gradient(#3b2b17,#241809);border:2px solid #d9a441;border-radius:14px;padding:24px;width:min(420px,92vw);text-align:center;box-shadow:0 30px 80px #000}
+.card h2{margin:0 0 6px;color:#ffd977}.card p{line-height:1.5}
+#padDisplay{font-size:38px;letter-spacing:.45em;background:#0d0a06;border:1px inset #6b4a22;border-radius:8px;padding:8px 0 8px .45em;color:#9fe870;font-family:monospace;min-height:62px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.pad button{font-size:22px;padding:13px;background:#4a3517;color:#ffe9b0;border:1px solid #8a6428;border-radius:8px}
+.pad button:hover{background:#64481d}
+.close{margin-top:14px;background:none;border:1px solid #d9a441;color:#f3e5c8;border-radius:16px;padding:7px 18px}
+.dials{display:flex;justify-content:center;gap:16px;margin:16px 0}
+.dial{width:84px;height:84px;border-radius:50%;border:4px solid #8a6428;background:radial-gradient(circle at 35% 30%,#6b4f24,#2b1d0c);font-size:40px;color:#ffe9b0}
+.dial small{display:block;font-size:10px;letter-spacing:.1em}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#win{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse,#ffe9b055,#000d);z-index:9;text-align:center}
+#win.open{display:grid}#win h2{font-size:52px;color:#ffd977;margin:0}
+@media(max-width:640px){#bar{flex-direction:column}#msg{font-size:15px}}
+</style></head><body>
+<header><h1>🕰️ The Clockmaker's <span>Study</span></h1><button id="hintBtn">💡 Hint</button></header>
+<main id="stage" aria-label="One locked study. Click objects to investigate.">
+<div class="floor"></div>
+<button class="hot" id="window" data-act="window"><svg viewBox="0 0 100 140"><rect x="4" y="4" width="92" height="132" fill="#1b2b4a" stroke="#6b4a22" stroke-width="7"/><path d="M50 4v132M4 70h92" stroke="#6b4a22" stroke-width="5"/><circle cx="72" cy="32" r="11" fill="#f5eeda"/><g fill="#fff"><circle cx="22" cy="24" r="2"/><circle cx="34" cy="52" r="2"/><circle cx="70" cy="96" r="2"/><circle cx="26" cy="108" r="2"/><circle cx="82" cy="60" r="2"/></g></svg><span class="tag">Window</span></button>
+<button class="hot" id="clock" data-act="clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#efe3c2" stroke="#6b4a22" stroke-width="7"/><g font-size="13" text-anchor="middle" fill="#33240f"><text x="50" y="20">12</text><text x="84" y="54">3</text><text x="50" y="90">6</text><text x="16" y="54">9</text></g><path d="M50 50 L50 26 M50 50 L68 58" stroke="#33240f" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#b8860b"/></svg><span class="tag">Wall clock</span></button>
+<button class="hot" id="painting" data-act="painting"><svg viewBox="0 0 200 130"><rect x="3" y="3" width="194" height="124" fill="#7a5a24"/><rect x="12" y="12" width="176" height="106" fill="#20304d"/><circle cx="150" cy="42" r="17" fill="#f2b33d"/><path d="M12 118 L70 58 L112 96 L140 70 L188 118Z" fill="#2e4a2e"/><g fill="#fff"><circle cx="36" cy="34" r="2.4"/><circle cx="62" cy="24" r="2"/><circle cx="96" cy="38" r="2.4"/><circle cx="122" cy="22" r="2"/></g><path d="M28 92 q10-16 24 0 q14-16 24 0" stroke="#cfe3ff" fill="none" stroke-width="3"/></svg><span class="tag">Painting</span></button>
+<button class="hot" id="door" data-act="door"><svg viewBox="0 0 100 220"><rect x="5" y="3" width="90" height="214" fill="#54381a" stroke="#2b1d0c" stroke-width="5"/><rect x="18" y="18" width="64" height="70" fill="none" stroke="#33240f" stroke-width="4"/><rect x="18" y="104" width="64" height="86" fill="none" stroke="#33240f" stroke-width="4"/><circle cx="82" cy="112" r="6" fill="#d9a441"/><rect x="30" y="122" width="40" height="26" rx="4" fill="#1c1206" stroke="#d9a441"/><text id="doorGlyphs" x="50" y="141" text-anchor="middle" font-size="15" fill="#ffd977">✦ ✦ ✦</text></svg><span class="tag">Locked door</span></button>
+<button class="hot" id="cabinet" data-act="cabinet"><svg viewBox="0 0 120 170"><rect x="5" y="5" width="110" height="160" fill="#4a3013" stroke="#241809" stroke-width="5"/><path d="M60 5v160" stroke="#241809" stroke-width="4"/><g><rect x="14" y="20" width="12" height="52" fill="#7a2e2e"/><rect x="28" y="16" width="11" height="56" fill="#2e5a7a"/><rect x="41" y="24" width="10" height="48" fill="#3f6b35"/><rect x="70" y="18" width="12" height="54" fill="#8a6428"/><rect x="84" y="24" width="11" height="48" fill="#5a2e6b"/></g><rect x="12" y="82" width="96" height="6" fill="#241809"/><circle cx="52" cy="104" r="5" fill="#d9a441"/><circle cx="68" cy="104" r="5" fill="#d9a441"/><rect x="52" y="122" width="16" height="22" rx="3" fill="#8a6428"/><circle cx="60" cy="132" r="4" fill="#1c1206"/></svg><span class="tag">Cabinet</span></button>
+<button class="hot" id="desk" data-act="desk"><svg viewBox="0 0 220 130"><rect x="5" y="28" width="210" height="14" fill="#6b4a22"/><rect x="18" y="42" width="80" height="52" fill="#54381a"/><rect x="122" y="42" width="80" height="52" fill="#54381a"/><rect x="24" y="94" width="12" height="32" fill="#3d2a14"/><rect x="184" y="94" width="12" height="32" fill="#3d2a14"/><rect x="140" y="58" width="44" height="26" rx="3" fill="#1c1206" stroke="#d9a441"/><circle cx="162" cy="71" r="4" fill="#9fe870"/><path d="M40 28 l14-22 14 22z" fill="#2e7a5a"/><rect x="52" y="6" width="4" height="22" fill="#33240f"/></svg><span class="tag">Desk drawer · keypad</span></button>
+<button class="hot" id="book" data-act="book"><svg viewBox="0 0 100 60"><path d="M50 8 C36 0 14 0 4 6v46c10-6 32-6 46 2 14-8 36-8 46-2V6C86 0 64 0 50 8z" fill="#efe3c2" stroke="#8a6428" stroke-width="3"/><path d="M50 8v46" stroke="#8a6428"/><g stroke="#9a8461" stroke-width="2"><path d="M12 16h30M12 25h30M12 34h24M58 16h30M58 25h30M58 34h24"/></g></svg><span class="tag">Open book</span></button>
+<button class="hot" id="plant" data-act="plant"><svg viewBox="0 0 80 170"><path d="M40 92 C20 70 8 46 14 18 C34 30 42 58 40 92 C42 56 54 28 70 14 C74 46 60 74 40 92" fill="#2e6b35"/><path d="M40 92 V52" stroke="#24542a" stroke-width="5"/><path d="M16 96h48l-6 66H22z" fill="#9a4a2a"/><rect x="12" y="88" width="56" height="12" fill="#7a3a20"/></svg><span class="tag">Plant</span></button>
+<button class="hot" id="rug" data-act="rug"><svg viewBox="0 0 220 60"><ellipse cx="110" cy="30" rx="106" ry="27" fill="#6e2a2a"/><ellipse cx="110" cy="30" rx="84" ry="19" fill="none" stroke="#d9a441" stroke-width="3"/><ellipse cx="110" cy="30" rx="52" ry="11" fill="none" stroke="#c98a5a" stroke-width="2"/></svg><span class="tag">Rug</span></button>
+</main>
+<div id="bar"><div id="msg" role="status">You wake in the clockmaker's study. The door is locked with three brass dials. Everything you need is in this one room — look closely.</div>
+<div id="inv"><b>INVENTORY</b><span class="empty" id="invEmpty">empty</span></div></div>
+
+<div class="modal" id="padModal"><div class="card" id="padCard"><h2>Desk Drawer</h2><p>A four-digit keypad. The clockmaker trusted numbers he could see every day.</p>
+<div id="padDisplay">····</div><div class="pad" id="pad"></div><button class="close" data-close>Step back (Esc)</button></div></div>
+
+<div class="modal" id="dialModal"><div class="card"><h2>The Door Dials</h2><p>Three dials. Click to turn each one. The final lock does not want a number — it wants you to understand the room.</p>
+<div class="dials" id="dials"></div><button class="close" id="tryDoor">Try the handle</button><br><button class="close" data-close>Step back (Esc)</button></div></div>
+
+<div id="win"><div><h2>🔓 You escaped!</h2><p id="winText"></p><button class="close" onclick="location.reload()">Play again</button></div></div>
+
+<script>
+const $=s=>document.querySelector(s), msg=t=>{$('#msg').innerHTML=t;stall=Date.now()};
+let inv=[],sel=null,stall=Date.now(),hints=0,start=Date.now();
+const S={key:false,cabinet:false,drawer:false,note:false,painting:false};
+const GLYPHS=['☀️','🌙','⭐','🌊','🔥','🍃'];let dials=[3,4,5];
+function addItem(id,icon,name){inv.push({id,icon,name});renderInv()}
+function renderInv(){$('#invEmpty')?.remove();document.querySelectorAll('.item').forEach(e=>e.remove());
+ inv.forEach(it=>{const b=document.createElement('button');b.className='item'+(sel===it.id?' sel':'');b.textContent=it.icon;b.title=it.name;b.setAttribute('aria-label',it.name);
+ b.onclick=()=>{sel=sel===it.id?null:it.id;renderInv();msg(sel?`Selected <b>${it.name}</b>. Now click where to use it.`:'Put it away.')};$('#inv').appendChild(b)})}
+const acts={
+ window:()=>msg('Night outside. A crescent moon and a scatter of stars — the clockmaker painted what he saw, apparently.'),
+ clock:()=>msg('The clock stopped at <b>7:24</b>. Its hands have not moved in years — a time the clockmaker chose to remember.'),
+ book:()=>msg('A journal, open mid-sentence: <i>“I hide nothing. I only arrange what everyone already sees. First the hour I stopped, then the sky I painted…”</i>'),
+ painting:()=>{S.painting=true;msg('A sunrise over hills: a <b>sun</b>, four <b>stars</b> still fading, and a river below. In the corner, tiny initials and “<b>07:24</b>” — the moment it depicts.')},
+ rug:()=>{if(!S.key){S.key=true;addItem('key','🗝️','Brass key');msg('Under the rug: a <b>brass key</b>. Hidden in plain sight, like everything here. <i>(Click it in your inventory, then click a lock.)</i>')}else msg('Just dust under the rug now.')},
+ plant:()=>msg('A healthy fern. Someone waters it — or it waters itself on optimism. Nothing hidden in the soil.'),
+ cabinet:()=>{if(S.cabinet)return msg('The cabinet stands open: old ledgers, and the empty hook where the note hung.');
+   if(sel==='key'){S.cabinet=true;sel=null;renderInv();S.note=true;addItem('note','📜','Clockmaker’s note');
+    msg('The brass key turns. Inside the cabinet, one thing matters: a <b>note</b> in careful handwriting. <i>“The drawer remembers the hour I stopped. Four digits, no colon.”</i>')}
+   else msg('A locked cabinet with a brass keyhole. It needs a key — a small, obvious, under-something kind of key.')},
+ desk:()=>{if(S.drawer)return msg('The drawer is open and empty now. The dials on the door are all that remain.');
+   $('#padModal').classList.add('open');padVal='';drawPad()},
+ door:()=>{$('#dialModal').classList.add('open');drawDials()}
+};
+document.querySelectorAll('.hot').forEach(b=>b.onclick=()=>acts[b.dataset.act]());
+/* keypad */
+let padVal='';const pad=$('#pad');
+[1,2,3,4,5,6,7,8,9,'⌫',0,'⏎'].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>padKey(k);pad.appendChild(b)});
+function drawPad(){$('#padDisplay').textContent=(padVal+'····').slice(0,4)}
+function padKey(k){stall=Date.now();
+ if(k==='⌫')padVal=padVal.slice(0,-1);
+ else if(k==='⏎')return tryPad();
+ else if(padVal.length<4)padVal+=k;
+ drawPad();if(padVal.length===4)tryPad()}
+function tryPad(){if(padVal==='0724'){S.drawer=true;$('#padModal').classList.remove('open');
+   addItem('lens','🔍','Brass lens');msg('Click. The drawer slides open — inside, a <b>brass lens</b> and a second note: <i>“Now look at my painting the way I looked at the sky. What rises first? What follows it? What remains when both are gone?”</i>')}
+ else{const c=$('#padCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');padVal='';drawPad();
+   msg(S.note?'Wrong. The note said: <i>the hour he stopped, four digits, no colon.</i> Where have you seen a stopped hour?':'Wrong code. Perhaps something in the room remembers a number for you.');$('#padModal').classList.remove('open')}}
+/* dials */
+function drawDials(){$('#dials').innerHTML='';dials.forEach((d,i)=>{const b=document.createElement('button');b.className='dial';
+ b.innerHTML=GLYPHS[d]+'<small>DIAL '+(i+1)+'</small>';b.setAttribute('aria-label','Dial '+(i+1)+', click to turn');
+ b.onclick=()=>{dials[i]=(dials[i]+1)%GLYPHS.length;stall=Date.now();drawDials();
+  $('#doorGlyphs').textContent=dials.map(x=>GLYPHS[x]).join(' ')};$('#dials').appendChild(b)})}
+$('#tryDoor').onclick=()=>{ /* sun, moon, star */
+ if(dials.join()=='0,1,2'){$('#dialModal').classList.remove('open');$('#win').classList.add('open');
+  $('#winText').textContent='Sun, moon, star — what rises, what follows, what remains. You escaped in '+Math.round((Date.now()-start)/1000)+' seconds, using '+hints+' hint(s).'}
+ else msg(S.drawer?'The handle refuses. <i>What rises first? What follows it? What remains when both are gone?</i> The painting and the window both know.':'The dials turn, but something deeper holds the door. You are missing a piece of understanding — keep exploring the room first.')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open')));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal').forEach(m=>m.classList.remove('open'));
+ if($('#padModal').classList.contains('open')){if(/^[0-9]$/.test(e.key))padKey(+e.key);if(e.key==='Backspace')padKey('⌫');if(e.key==='Enter')padKey('⏎')}});
+/* hints: offered automatically after stalling, or on demand */
+const HINTS=['Start low. People hide keys where feet pass every day — check the rug.',
+ 'Select the brass key in your inventory, then click the cabinet.',
+ 'The cabinet note points at a stopped hour. The wall clock and the painting agree on it.',
+ 'Four digits, no colon: the clock stopped at 7:24 → 0724.',
+ 'The drawer note is a riddle about the sky. Look at the painting, then the window.',
+ 'What rises first: the sun. What follows: the moon. What remains: the stars. Set the door dials ☀️ 🌙 ⭐.'];
+function progress(){return S.drawer?5:S.note?3:S.cabinet?2:S.key?1:0}
+$('#hintBtn').onclick=()=>{hints++;msg('💡 '+HINTS[Math.min(progress()+ (hints>2?1:0),HINTS.length-1)])};
+setInterval(()=>{if(Date.now()-stall>60000){stall=Date.now();msg('💡 Stuck? '+HINTS[progress()])}},5000);
+</script></body></html>
